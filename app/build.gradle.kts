@@ -14,8 +14,8 @@ android {
 
   defaultConfig {
     applicationId = "com.aistudio.zeroshield.vpmxqz"
-    minSdk = 24
-    targetSdk = 37
+    minSdk = 23
+    targetSdk = 34
     versionCode = 1
     versionName = "1.0"
 

@@ -1,15 +1,5 @@
 package com.example.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -90,11 +80,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
@@ -140,25 +126,10 @@ fun ZeroShieldScreen(
         }
     }
 
-    val backgroundGlowColor = if (uiState.isVpnRunning) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-    } else {
-        MaterialTheme.colorScheme.secondary.copy(alpha = 0.07f)
-    }
-
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .drawBehind {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(backgroundGlowColor, Color.Transparent),
-                        center = Offset(size.width * 0.5f, 0f),
-                        radius = size.width * 0.95f
-                    )
-                )
-            },
+            .background(MaterialTheme.colorScheme.background),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -196,7 +167,7 @@ fun ZeroShieldScreen(
                     onToggleVpn = onToggleVpn
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 SearchAndFilterBar(
                     searchQuery = uiState.searchQuery,
@@ -209,7 +180,7 @@ fun ZeroShieldScreen(
                     onClearAllSelected = onClearAllSelected
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 if (uiState.isLoadingApps) {
                     Box(
@@ -358,7 +329,7 @@ private fun TopHeaderBar(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Zero-Trace Local DNS",
+                    text = stringResource(R.string.select_apps_prompt),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -372,7 +343,7 @@ private fun TopHeaderBar(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Refresh apps",
+                    contentDescription = stringResource(R.string.cd_refresh_apps),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
@@ -425,36 +396,17 @@ private fun ShieldStatusCard(
     upstreamDns: UpstreamDns,
     onToggleVpn: () -> Unit
 ) {
-    val borderColor by animateColorAsState(
-        targetValue = if (isVpnRunning) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-        } else {
-            MaterialTheme.colorScheme.outline
-        },
-        animationSpec = spring(),
-        label = "shield_border"
-    )
+    val borderColor = if (isVpnRunning) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
 
-    val cardColor by animateColorAsState(
-        targetValue = if (isVpnRunning) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        animationSpec = spring(),
-        label = "shield_bg"
-    )
-
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_alpha"
-    )
+    val cardColor = if (isVpnRunning) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
 
     val formattedBlocked = remember(blockedCount) {
         NumberFormat.getIntegerInstance().format(blockedCount)
@@ -466,7 +418,7 @@ private fun ShieldStatusCard(
         colors = CardDefaults.cardColors(containerColor = cardColor),
         border = BorderStroke(1.dp, borderColor)
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -488,7 +440,6 @@ private fun ShieldStatusCard(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .alpha(if (isVpnRunning) pulseAlpha else 1f)
                                 .background(
                                     if (isVpnRunning) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant
@@ -497,7 +448,7 @@ private fun ShieldStatusCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(
-                                if (isVpnRunning) R.string.status_protected else R.string.status_inactive
+                                if (isVpnRunning) R.string.status_protected else R.string.status_stopped
                             ),
                             style = MaterialTheme.typography.labelLarge,
                             color = if (isVpnRunning) {
@@ -522,7 +473,7 @@ private fun ShieldStatusCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -531,7 +482,7 @@ private fun ShieldStatusCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.blocked_requests_label),
+                        text = stringResource(R.string.blocked_ads_label),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -547,7 +498,7 @@ private fun ShieldStatusCard(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MiniStatPill(
                         label = stringResource(R.string.active_apps_label),
                         value = selectedCount.toString()
@@ -559,12 +510,12 @@ private fun ShieldStatusCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = stringResource(
                     if (isVpnRunning) R.string.status_subtitle_protected
-                    else R.string.status_subtitle_inactive
+                    else R.string.status_subtitle_stopped
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -599,7 +550,7 @@ private fun ShieldStatusCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(
-                        if (isVpnRunning) R.string.btn_stop_adblock else R.string.btn_start_adblock
+                        if (isVpnRunning) R.string.btn_stop_protection else R.string.btn_start_protection
                     ),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
@@ -666,11 +617,7 @@ private fun SearchAndFilterBar(
                 )
             },
             trailingIcon = {
-                AnimatedVisibility(
-                    visible = searchQuery.isNotEmpty(),
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
+                if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { onSearchChanged("") }) {
                         Icon(
                             imageVector = Icons.Filled.Close,
@@ -692,56 +639,51 @@ private fun SearchAndFilterBar(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilterChip(
-                    selected = filterMode == AppFilterMode.USER_APPS,
-                    onClick = { onFilterModeChanged(AppFilterMode.USER_APPS) },
-                    label = {
-                        Text(
-                            text = "${stringResource(R.string.filter_user_apps)} ($userAppsCount)",
-                            maxLines = 1
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+            FilterChip(
+                selected = filterMode == AppFilterMode.USER_APPS,
+                onClick = { onFilterModeChanged(AppFilterMode.USER_APPS) },
+                label = {
+                    Text(
+                        text = "${stringResource(R.string.filter_user_apps)} ($userAppsCount)",
+                        maxLines = 1
                     )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                FilterChip(
-                    selected = filterMode == AppFilterMode.SELECTED_ONLY,
-                    onClick = { onFilterModeChanged(AppFilterMode.SELECTED_ONLY) },
-                    label = {
-                        Text(
-                            text = "${stringResource(R.string.filter_selected_apps)} ($selectedCount)",
-                            maxLines = 1
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            FilterChip(
+                selected = filterMode == AppFilterMode.SELECTED_ONLY,
+                onClick = { onFilterModeChanged(AppFilterMode.SELECTED_ONLY) },
+                label = {
+                    Text(
+                        text = "${stringResource(R.string.filter_selected_apps)} ($selectedCount)",
+                        maxLines = 1
                     )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                FilterChip(
-                    selected = filterMode == AppFilterMode.ALL_APPS,
-                    onClick = { onFilterModeChanged(AppFilterMode.ALL_APPS) },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.filter_all_apps),
-                            maxLines = 1
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            FilterChip(
+                selected = filterMode == AppFilterMode.ALL_APPS,
+                onClick = { onFilterModeChanged(AppFilterMode.ALL_APPS) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.filter_all_apps),
+                        maxLines = 1
                     )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-            }
+            )
         }
 
         Row(
@@ -795,23 +737,17 @@ private fun AppFilterRow(
         value = loadAppIcon(app.packageName)
     }
 
-    val borderColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-        } else {
-            MaterialTheme.colorScheme.outlineVariant
-        },
-        label = "app_row_border"
-    )
+    val borderColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
 
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        label = "app_row_bg"
-    )
+    val containerColor = if (isSelected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
 
     Surface(
         modifier = Modifier
@@ -922,7 +858,7 @@ private fun EmptyAppsState(
             onClick = onResetFilters,
             modifier = Modifier.heightIn(min = 48.dp)
         ) {
-            Text(text = "Show User Apps")
+            Text(text = stringResource(R.string.filter_user_apps))
         }
     }
 }
@@ -1012,14 +948,14 @@ private fun DnsSettingsSheetContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "NXDOMAIN Block Response",
+                        text = "Block using NXDOMAIN",
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = if (useNxDomain) {
-                            "Returning NXDOMAIN (non-existent domain)"
+                            "Returning NXDOMAIN (domain not found)"
                         } else {
-                            "Returning 0.0.0.0 / :: sinkhole IP"
+                            "Returning 0.0.0.0 local address"
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1042,11 +978,11 @@ private fun DnsSettingsSheetContent(
         ) {
             Column {
                 Text(
-                    text = stringResource(R.string.blocked_requests_label),
+                    text = stringResource(R.string.blocked_ads_label),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "Total recorded: $blockedCount",
+                    text = "Total blocked: $blockedCount",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1109,7 +1045,7 @@ private fun LiveBlockLogSheetContent(
                     text = if (isVpnRunning) {
                         stringResource(R.string.recent_blocks_empty)
                     } else {
-                        "Start AdBlock to inspect blocked DNS queries in memory."
+                        "Tap Start Protection to view blocked ad requests."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

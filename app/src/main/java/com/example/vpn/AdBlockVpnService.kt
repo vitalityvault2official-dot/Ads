@@ -283,9 +283,25 @@ class AdBlockVpnService : VpnService() {
         super.onDestroy()
     }
 
+    private fun updateNotification(appCount: Int, blockedCount: Long, force: Boolean) {
+        val now = System.currentTimeMillis()
+        val prev = lastNotificationUpdateMs.get()
+        if (!force && now - prev < NOTIFICATION_THROTTLE_MS) return
+        if (!lastNotificationUpdateMs.compareAndSet(prev, now)) return
+
+        val manager = androidx.core.content.ContextCompat.getSystemService(
+            this,
+            NotificationManager::class.java
+        ) ?: return
+        manager.notify(NOTIFICATION_ID, buildNotification(appCount, blockedCount))
+    }
+
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java) ?: return
+            val manager = androidx.core.content.ContextCompat.getSystemService(
+                this,
+                NotificationManager::class.java
+            ) ?: return
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.vpn_notification_channel_name),
@@ -298,17 +314,13 @@ class AdBlockVpnService : VpnService() {
         }
     }
 
-    private fun updateNotification(appCount: Int, blockedCount: Long, force: Boolean) {
-        val now = System.currentTimeMillis()
-        val prev = lastNotificationUpdateMs.get()
-        if (!force && now - prev < NOTIFICATION_THROTTLE_MS) return
-        if (!lastNotificationUpdateMs.compareAndSet(prev, now)) return
-
-        val manager = getSystemService(NotificationManager::class.java) ?: return
-        manager.notify(NOTIFICATION_ID, buildNotification(appCount, blockedCount))
-    }
-
     private fun buildNotification(appCount: Int, blockedCount: Long): Notification {
+        val immutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_IMMUTABLE
+        } else {
+            0
+        }
+
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -316,7 +328,7 @@ class AdBlockVpnService : VpnService() {
             this,
             0,
             openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag
         )
 
         val stopIntent = Intent(this, AdBlockVpnService::class.java).apply {
@@ -326,7 +338,7 @@ class AdBlockVpnService : VpnService() {
             this,
             1,
             stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -353,10 +365,10 @@ class AdBlockVpnService : VpnService() {
 
         private const val VPN_ADDRESS = "10.111.222.1"
         private const val VPN_DNS_SERVER = "10.111.222.2"
-        private const val MAX_PACKET_SIZE = 32767
-        private const val MAX_DNS_RESPONSE_SIZE = 4096
+        private const val MAX_PACKET_SIZE = 4096
+        private const val MAX_DNS_RESPONSE_SIZE = 2048
         private const val UPSTREAM_TIMEOUT_MS = 2500
-        private const val MAX_CONCURRENT_DNS_QUERIES = 32
+        private const val MAX_CONCURRENT_DNS_QUERIES = 16
 
         const val ACTION_START = "com.example.vpn.ACTION_START"
         const val ACTION_STOP = "com.example.vpn.ACTION_STOP"

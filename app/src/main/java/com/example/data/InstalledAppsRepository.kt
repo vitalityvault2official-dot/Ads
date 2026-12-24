@@ -23,7 +23,7 @@ class InstalledAppsRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val packageManager: PackageManager = appContext.packageManager
-    private val iconCache = object : LruCache<String, ImageBitmap>(120) {}
+    private val iconCache = object : LruCache<String, ImageBitmap>(48) {}
 
     suspend fun loadInstalledApps(): List<InstalledAppInfo> = withContext(Dispatchers.IO) {
         val ownPackage = appContext.packageName
@@ -55,7 +55,7 @@ class InstalledAppsRepository(context: Context) {
             packageManager.getApplicationIcon(packageName)
         }.getOrNull() ?: return@withContext null
 
-        val bitmap = drawableToBitmap(drawable, sizePx = 96)
+        val bitmap = drawableToBitmap(drawable, sizePx = 64)
         val imageBitmap = bitmap.asImageBitmap()
         iconCache.put(packageName, imageBitmap)
         imageBitmap
